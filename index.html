@@ -625,6 +625,9 @@ body{padding-bottom:24px}
 }
 @media(max-width:720px){.lo{left:27%!important;width:46%!important}.in-stage.scatter .lo{left:20%!important;width:30%!important}}
 @media(max-width:760px){.crate.cr-open .cs-nav{right:12px;top:auto;bottom:auto;position:static;display:flex;gap:8px;margin:0 0 8px}.cs-meta{padding-right:0}}
+.cr-arr{position:absolute;top:50%;transform:translateY(-50%);z-index:6;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:rgba(255,250,240,.92);color:var(--accent);display:grid;place-items:center;cursor:pointer}
+.cr-arr.prev{left:10px}.cr-arr.next{right:10px}.cr-arr svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:640px){.cr-hint{font-size:10.5px;letter-spacing:.08em;max-width:80%}}
 </style>
 
 <div class="progress" id="progress"></div>
@@ -762,7 +765,7 @@ body{padding-bottom:24px}
   <section id="projects">
     <div class="eyebrow">Projects</div><h2>Selected work</h2>
     <div class="crate" id="crate">
-      <div class="cr-stage" id="crstage"><canvas id="crc" aria-hidden="true"></canvas><span class="cr-hint">psst, hover or tap a folder to pull it from the laptop</span>
+      <div class="cr-stage" id="crstage"><canvas id="crc" aria-hidden="true"></canvas><span class="cr-hint">psst, hover or tap a folder to pull it from the laptop · swipe to browse</span>
         <button class="cr-play" id="crplay" type="button" aria-label="Pause auto-play"><svg viewBox="0 0 24 24" id="crpi"><path d="M8 5v14M16 5v14"/></svg></button></div>
       <button class="cr-x" id="crx" type="button" aria-label="Close project">&times;</button><div class="cr-cap" id="crcap" aria-live="polite"></div>
     </div>
@@ -1206,6 +1209,13 @@ body{padding-bottom:24px}
       var h=ray.intersectObjects(plates.map(function(g){return g.userData.body}));return h.length?h[0].object.userData.i:-1}
     if(fine)cv.addEventListener('pointermove',function(e){var i=hit(e);cv.style.cursor=i>-1?'pointer':'default';if(i>-1&&i!==sel){userTouched=true;sel=i;caption();targets()}});
     cv.addEventListener('click',function(e){var i=hit(e);if(i<0)return;userTouched=true;if(i!==sel){sel=i;caption();targets();if(reduce)render(true)}openStory()});
+    var sx=0,sy=0,swiped=false;
+    cv.addEventListener('pointerdown',function(e){sx=e.clientX;sy=e.clientY;swiped=false});
+    cv.addEventListener('pointermove',function(e){if(e.pointerType==='mouse'||!(e.buttons&1))return;var dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)<8||Math.abs(dx)<Math.abs(dy)*1.2)return;swiped=true;userTouched=true;setAuto(false);
+      var i=hit(e);if(i<0){var r=cv.getBoundingClientRect();i=Math.max(0,Math.min(n-1,Math.floor(((e.clientX-r.left)/r.width-.1)/.8*n)))}
+      if(i!==sel){sel=i;caption();targets();if(reduce)render(true)}});
+    cv.addEventListener('click',function(e){if(swiped){swiped=false;e.stopImmediatePropagation()}},true);
+    [['prev','M15 6l-6 6 6 6',-1],['next','M9 6l6 6-6 6',1]].forEach(function(x){var b=document.createElement('button');b.type='button';b.className='cr-arr '+x[0];b.setAttribute('aria-label',x[0]==='prev'?'Previous folder':'Next folder');b.innerHTML='<svg viewBox="0 0 24 24"><path d="'+x[1]+'"/></svg>';b.addEventListener('click',function(){userTouched=true;setAuto(false);pick(sel+x[2]);targets();if(reduce)render(true)});stage.appendChild(b)});
     var px=0,py=0,tx=0,ty=0;
     if(fine&&!reduce)stage.addEventListener('pointermove',function(e){var r=stage.getBoundingClientRect();tx=((e.clientX-r.left)/r.width-.5);ty=((e.clientY-r.top)/r.height-.5)});
     stage.addEventListener('pointerleave',function(){tx=ty=0});
